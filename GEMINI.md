@@ -12,7 +12,28 @@
 
 # NHẬT KÝ DỰ ÁN — YUMCRAFT KITCHEN
 
-## 1. Thông Tin Phiên Làm Việc Mới Nhất (16/11/2026 - Khắc Phục Kẹt Nút Đút Ăn, Mất Âm Thanh Cảm Xúc & Lỗi Đọc Đánh Giá NVDA)
+## 1. Thông Tin Phiên Làm Việc Mới Nhất (01/12/2026 - Khắc Phục Hết Hạn Firestore Test Mode 30 Ngày & Duy Trì Security Rules Lâu Dài)
+- **Ngày thực hiện**: 01/12/2026
+- **Người phát triển**: Vũ Anh Lộc (LC Boy) & Antigravity (Google DeepMind)
+- **Quy trình áp dụng**: Tuân thủ quy trình **Specify** ([`specs/007-firebase-firestore-maintenance/spec.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/007-firebase-firestore-maintenance/spec.md), [`plan.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/007-firebase-firestore-maintenance/plan.md), [`tasks.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/007-firebase-firestore-maintenance/tasks.md)), áp dụng skill `firebase-basics`, `firebase-firestore`, `firestore-rules-creation`, `firebase-security-rules-auditor` và ủy quyền [`firestore.rules`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/firestore.rules) qua subagent `firestore-rules-author`.
+- **Nguyên nhân gốc rễ sự cố 30/11/2026**:
+  1. Cơ sở dữ liệu Cloud Firestore `(default)` (`STANDARD`, `FIRESTORE_NATIVE`, `asia-east2`) của project `yum-craft-kitchen` được khởi tạo lúc `2026-10-30T15:49:19Z` ở chế độ **Test Mode 30 ngày** và chưa có tệp cấu hình/rules từ repo, nên tự động hết hạn vào `29–30/11/2026`, gây lỗi `Missing or insufficient permissions.`.
+  2. Khi bị từ chối quyền Firestore, [`initAuthListener`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/auth-service.js#L583-L615) rơi về `fallbackProfile` (`username: "locvuu2105"` từ email, không có `isAdmin`) khiến nút `#btn-menu-admin` biến mất; [`getLeaderboardTop100`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/community-service.js#L327-L360) rơi về `getMockUsers()` trong `localStorage` nên chỉ hiện 2 tài khoản cục bộ; còn [`loginUser`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/auth-service.js#L434-L522) báo thẳng lỗi permission.
+- **Công việc đã hoàn thành**:
+  1. **Kiểm tra dữ liệu thực tế trên Cloud (`yum-craft-kitchen`)**:
+     - Firebase Auth (`auth:export`): còn nguyên **27 tài khoản** (bao gồm `locvuu2105@gmail.com`), không có dấu hiệu xóa/tạo tài khoản lạ hàng loạt.
+     - Firestore Cloud sau khi khôi phục Rules: còn nguyên **27** hồ sơ `users` (trong đó `lc_boy` có `totalScore: 3482`, **20** đầu bếp đủ điều kiện trên Bảng Xếp Hạng; 2 admin là `lc_boy` và `letu`), **217** bài đăng `community_dishes`, `usernames/lc_boy` (`200 OK`) và `system/motd` (`200 OK`).
+  2. **Khởi tạo cấu hình Firebase CLI trong dự án**:
+     - Tạo [`.firebaserc`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/.firebaserc), [`firebase.json`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/firebase.json) và [`firestore.indexes.json`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/firestore.indexes.json) trỏ về `yum-craft-kitchen` (giữ nguyên `.gitignore` đối với `js/firebase-config.js`).
+  3. **Soạn thảo & Deploy [`firestore.rules`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/firestore.rules) vĩnh viễn**:
+     - Xóa bỏ giới hạn 30 ngày (`rules_version = '2';`), chặn mặc định mọi collection lạ (`allow read, write: if false;`), giữ tương thích 100% với 5 collection hiện tại (`users`, `usernames`, `deleted_users`, `community_dishes`, `system/motd`, `system/maintenance`) mà không chỉnh sửa code JS, đồng thời áp dụng kiểm tra allowlist field, kiểu dữ liệu và giới hạn kích thước chống spam 1MB payload.
+     - Chạy `npx -y firebase-tools@latest deploy --only firestore:rules --dry-run --project yum-craft-kitchen` (0 lỗi, 0 cảnh báo) và deploy chính thức thành công lên `yum-craft-kitchen`.
+- **Kiểm Thử & Xác Minh**:
+  - Truy vấn đối chiếu live Firestore (`users`: 27, Bảng xếp hạng: 20, `community_dishes`: 217, `usernames/lc_boy`: 200, `system/motd`: 200) và đối chiếu 100% key của toàn bộ document thực tế khớp allowlist trong [`firestore.rules`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/firestore.rules).
+  - [`tests/test_unit_modules.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/tests/test_unit_modules.js): **9/9 PASS**.
+  - [`tests/test_mixing_table_and_a11y.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/tests/test_mixing_table_and_a11y.js): **16/16 PASS**.
+
+## 2. Thông Tin Phiên Làm Việc Trước (16/11/2026 - Khắc Phục Kẹt Nút Đút Ăn, Mất Âm Thanh Cảm Xúc & Lỗi Đọc Đánh Giá NVDA)
 - **Ngày thực hiện**: 16/11/2026
 - **Người phát triển**: Vũ Anh Lộc (LC Boy) & Antigravity (Google DeepMind)
 - **Quy trình áp dụng**: Tuân thủ quy trình **Specify** ([`specs/006-fix-feed-button-nvda-review/spec.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/006-fix-feed-button-nvda-review/spec.md), [`plan.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/006-fix-feed-button-nvda-review/plan.md), [`tasks.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/006-fix-feed-button-nvda-review/tasks.md)), áp dụng `accessibility-lead`, `modern-web-guidance` (`accessibility`, `html`) và `debugging-and-error-recovery`.
