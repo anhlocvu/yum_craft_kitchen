@@ -1,3 +1,138 @@
+// 8 kiểu tạo hình tự do cho Bàn Cuốn & Trạm Kẹp Nhồi (Zero Hardcoded Recipes)
+export const SHAPING_STYLES = [
+  {
+    id: 'roll_cylinder',
+    stationId: 'rolling_mat',
+    kind: 'rolled',
+    label: '🌯 Cuốn theo hình trụ',
+    shortName: 'Cuốn hình trụ',
+    historyLabel: 'cuốn hình trụ',
+    nameTag: 'cuốn trụ',
+    verb: 'cuốn theo hình trụ',
+    emoji: '🌯',
+    desc: 'Trải lớp vỏ ngoài và cuốn thẳng toàn bộ nhân bên trong thành ống hình trụ gọn gàng.',
+    soundFile: 'shape_roll_cylinder.ogg',
+    fallbackSfx: 'roll'
+  },
+  {
+    id: 'roll_round',
+    stationId: 'rolling_mat',
+    kind: 'rolled',
+    label: '🌀 Cuộn theo hình tròn',
+    shortName: 'Cuộn hình tròn',
+    historyLabel: 'cuộn hình tròn',
+    nameTag: 'cuộn tròn',
+    verb: 'cuộn theo hình tròn',
+    emoji: '🌀',
+    desc: 'Cuộn lớp vỏ ngoài ôm trọn các nhân bên trong thành một khoanh tròn xoắn ốc.',
+    soundFile: 'shape_roll_round.ogg',
+    fallbackSfx: 'roll'
+  },
+  {
+    id: 'shape_ball',
+    stationId: 'rolling_mat',
+    kind: 'rolled',
+    label: '🍙 Vo viên bọc nhân',
+    shortName: 'Vo viên bọc tròn',
+    historyLabel: 'vo viên bọc tròn',
+    nameTag: 'vo viên',
+    verb: 'vo viên bọc tròn',
+    emoji: '🍙',
+    desc: 'Bọc kín lớp vỏ ngoài quanh toàn bộ nhân ở lõi rồi vo nắn thành viên tròn.',
+    soundFile: 'shape_ball.ogg',
+    fallbackSfx: 'roll'
+  },
+  {
+    id: 'stuff_pack',
+    stationId: 'stuffing_station',
+    kind: 'stuffed',
+    label: '🥖 Xẻ ruột & Nhồi nguyên dáng',
+    shortName: 'Xẻ ruột & Nhồi',
+    historyLabel: 'xẻ ruột nhồi nhân',
+    nameTag: 'nhồi',
+    verb: 'xẻ ruột và nhồi nhân',
+    emoji: '🥖',
+    desc: 'Giữ nguyên dáng tự nhiên của vỏ, xẻ ruột và nhồi đẫm toàn bộ nhân vào bên trong.',
+    soundFile: 'shape_stuff_pack.ogg',
+    fallbackSfx: 'stuff'
+  },
+  {
+    id: 'clamp_round',
+    stationId: 'stuffing_station',
+    kind: 'stuffed',
+    label: '🍔 Kẹp hình tròn',
+    shortName: 'Kẹp hình tròn',
+    historyLabel: 'kẹp hình tròn',
+    nameTag: 'kẹp tròn',
+    verb: 'kẹp thành hình tròn',
+    emoji: '🍔',
+    desc: 'Tạo 2 mặt vỏ ngoài hình tròn đối xứng và kẹp chặt toàn bộ phần nhân ở giữa.',
+    soundFile: 'shape_clamp.ogg',
+    fallbackSfx: 'stuff'
+  },
+  {
+    id: 'clamp_square',
+    stationId: 'stuffing_station',
+    kind: 'stuffed',
+    label: '🥪 Kẹp hình vuông',
+    shortName: 'Kẹp hình vuông',
+    historyLabel: 'kẹp hình vuông',
+    nameTag: 'kẹp vuông',
+    verb: 'kẹp theo kiểu hình vuông',
+    emoji: '🥪',
+    desc: 'Lấy lớp vỏ ngoài kẹp chặt phần nhân ở giữa thành khối hình vuông gọn gàng.',
+    soundFile: 'shape_clamp.ogg',
+    fallbackSfx: 'stuff'
+  },
+  {
+    id: 'clamp_cylinder_large',
+    stationId: 'stuffing_station',
+    kind: 'stuffed',
+    label: '🥖 Kẹp hình trụ lớn',
+    shortName: 'Kẹp hình trụ lớn',
+    historyLabel: 'kẹp hình trụ lớn',
+    nameTag: 'kẹp trụ lớn',
+    verb: 'kẹp thành hình trụ lớn',
+    emoji: '🥖',
+    desc: 'Kẹp toàn bộ nhân vào vỏ ngoài theo dáng ổ bánh hình trụ lớn, phù hợp cho bánh mì.',
+    soundFile: 'shape_clamp.ogg',
+    fallbackSfx: 'stuff'
+  },
+  {
+    id: 'clamp_cylinder_small',
+    stationId: 'stuffing_station',
+    kind: 'stuffed',
+    label: '🥨 Kẹp hình trụ nhỏ',
+    shortName: 'Kẹp hình trụ nhỏ',
+    historyLabel: 'kẹp hình trụ nhỏ',
+    nameTag: 'kẹp trụ nhỏ',
+    verb: 'kẹp theo hình trụ nhỏ',
+    emoji: '🥨',
+    desc: 'Kẹp toàn bộ nhân vào vỏ ngoài theo dáng trụ nhỏ thon dài như bánh que hoặc bánh mì que.',
+    soundFile: 'shape_clamp.ogg',
+    fallbackSfx: 'stuff'
+  }
+];
+
+/**
+ * Return all shaping styles belonging to a given station.
+ */
+export function getShapingStylesForStation(stationId) {
+  return SHAPING_STYLES.filter((s) => s.stationId === stationId);
+}
+
+/**
+ * Find a shaping style definition by id, falling back to station default.
+ */
+export function getShapingStyleById(shapeId, stationId = null) {
+  const exact = SHAPING_STYLES.find((s) => s.id === shapeId);
+  if (exact) return exact;
+  if (stationId) {
+    return SHAPING_STYLES.find((s) => s.stationId === stationId) || SHAPING_STYLES[0];
+  }
+  return SHAPING_STYLES[0];
+}
+
 // 18 dụng cụ chế biến bếp
 export const STATIONS = [
   {
@@ -18,23 +153,23 @@ export const STATIONS = [
     name: 'Bàn Cuốn Đa Năng',
     shortName: '2. Bàn Cuốn',
     emoji: '🌯',
-    temp: '25°C (Cuộn tay)',
-    desc: 'Chọn 1 nguyên liệu làm vỏ ngoài (bánh tráng, rong biển, thịt bò lát...), cuộn gọn các nhân bên trong!',
+    temp: '25°C (Cuộn & Vo viên)',
+    desc: 'Chọn 1 nguyên liệu làm vỏ ngoài và chọn kiểu cuốn trụ, cuộn tròn hoặc vo viên bọc nhân!',
     isRollingStation: true,
     actions: [
-      { id: 'roll_tight', label: '🌯 Cuộn Tròn Lại (Phím R)', desc: 'Cuộn lớp vỏ ôm trọn các nhân bên trong' }
+      { id: 'roll_tight', label: '🌯 Tạo Hình Cuốn / Vo Viên (Phím R)', desc: 'Thực hiện cuốn trụ, cuộn tròn hoặc vo viên theo kiểu đã chọn' }
     ]
   },
   {
     id: 'stuffing_station',
     name: 'Trạm Kẹp & Nhồi Nhân',
-    shortName: '3. Trạm Nhồi',
+    shortName: '3. Trạm Kẹp & Nhồi',
     emoji: '🥖',
     temp: '45°C (Bàn kẹp ấm)',
-    desc: 'Chọn 1 nguyên liệu làm vỏ nhồi (bánh mì, xúc xích, ớt chuông, oreo...), xẻ ruột và nhồi đẫm nhân!',
+    desc: 'Chọn 1 nguyên liệu làm vỏ ngoài, chọn kiểu xẻ nhồi hoặc kẹp tròn, vuông, trụ lớn, trụ nhỏ!',
     isStuffingStation: true,
     actions: [
-      { id: 'stuff_pack', label: '🥖 Xẻ Ruột & Nhồi Đầy (Phím R)', desc: 'Xẻ ruột vỏ bánh/vật chứa và nhồi toàn bộ nhân vào trong' }
+      { id: 'stuff_pack', label: '🥖 Tạo Hình Kẹp / Nhồi (Phím R)', desc: 'Thực hiện nhồi ruột hoặc kẹp nhân theo kiểu đã chọn' }
     ]
   },
   {

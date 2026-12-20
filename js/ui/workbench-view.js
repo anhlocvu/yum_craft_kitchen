@@ -1,4 +1,4 @@
-import { STATIONS } from '../data/index.js';
+import { STATIONS, getShapingStylesForStation, getShapingStyleById } from '../data/index.js';
 import { state } from '../core/state.js';
 import { announceNVDA } from '../accessibility/nvda-announcer.js';
 import { attachRovingKeyNavigation } from '../accessibility/roving-navigation.js';
@@ -46,6 +46,73 @@ function formatStationAriaLabel(station) {
     ? station.shortName
     : `${station.shortName}: ${station.name}`;
   return `${titlePart}. ${station.desc}`;
+}
+
+function getSelectedShapeIdForStation(station) {
+  if (station.isRollingStation) {
+    return state.selectedRollShapeId || 'roll_cylinder';
+  }
+  if (station.isStuffingStation) {
+    return state.selectedStuffShapeId || 'stuff_pack';
+  }
+  return null;
+}
+
+function syncShapingComboBox(activeSt) {
+  const shapeSelect = document.getElementById('shaping-style-select');
+  const shapeDesc = document.getElementById('shaping-style-desc');
+  const shapeLabel = document.getElementById('shaping-style-label');
+  if (!shapeSelect) return;
+
+  const styles = getShapingStylesForStation(activeSt.id);
+  const selectedId = getSelectedShapeIdForStation(activeSt);
+  const currentStyle = getShapingStyleById(selectedId, activeSt.id);
+
+  if (shapeLabel) {
+    shapeLabel.textContent = activeSt.isRollingStation
+      ? '🎨 Kiểu Tạo Hình Cuốn & Vo Viên:'
+      : '🎨 Kiểu Tạo Hình Kẹp & Nhồi:';
+  }
+
+  if (shapeSelect.dataset.bound !== 'true') {
+    shapeSelect.dataset.bound = 'true';
+    shapeSelect.addEventListener('change', (e) => {
+      const currentSt = STATIONS.find(s => s.id === state.activeStationId);
+      if (!currentSt) return;
+      const newVal = e.target.value;
+      if (currentSt.isRollingStation) {
+        state.selectedRollShapeId = newVal;
+      } else if (currentSt.isStuffingStation) {
+        state.selectedStuffShapeId = newVal;
+      }
+      const chosen = getShapingStyleById(newVal, currentSt.id);
+      playSoundEffect('pick');
+      announceNVDA(`Đã chọn kiểu tạo hình: ${chosen.shortName}. ${chosen.desc}`, 'polite');
+      const hadSelectFocus = document.activeElement === shapeSelect;
+      renderWorkbench();
+      if (hadSelectFocus) {
+        shapeSelect.focus();
+      }
+    });
+  }
+
+  const needsOptionsRebuild = shapeSelect.dataset.stationId !== activeSt.id ||
+    shapeSelect.children.length !== styles.length;
+  if (needsOptionsRebuild) {
+    shapeSelect.innerHTML = '';
+    shapeSelect.dataset.stationId = activeSt.id;
+    styles.forEach((st) => {
+      const opt = document.createElement('option');
+      opt.value = st.id;
+      opt.textContent = st.label;
+      shapeSelect.appendChild(opt);
+    });
+  }
+
+  shapeSelect.value = currentStyle.id;
+  if (shapeDesc) {
+    shapeDesc.textContent = currentStyle.desc;
+  }
 }
 
 /**
@@ -119,6 +186,7 @@ export function renderWorkbench() {
   if ((activeSt.isRollingStation || activeSt.isStuffingStation) && state.stationItems.length > 0) {
     const keepWvFocus = wvOptionsList.contains(document.activeElement);
     wrapperVesselPanel.classList.remove('hidden');
+    syncShapingComboBox(activeSt);
     wvOptionsList.innerHTML = '';
     attachRovingKeyNavigation(wvOptionsList, '[role="radio"]', (targetBtn) => {
       targetBtn.click();
@@ -220,7 +288,14 @@ export function renderWorkbench() {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.actionId = act.id;
-        btn.addEventListener('click', () => performStationAction(act.id));
+        btn.addEventListener('click', () => {
+          const currentSt = STATIONS.find(s => s.id === state.activeStationId) || activeSt;
+          if (currentSt.isRollingStation || currentSt.isStuffingStation) {
+            performStationAction(getSelectedShapeIdForStation(currentSt));
+          } else {
+            performStationAction(act.id);
+          }
+        });
         actionsEl.appendChild(btn);
       });
     }
@@ -228,19 +303,26 @@ export function renderWorkbench() {
     activeSt.actions.forEach((act, idx) => {
       const btn = actionsEl.children[idx];
       if (!btn) return;
+      let effectiveLabel = act.label;
+      let effectiveDesc = act.desc;
+      if ((activeSt.isRollingStation || activeSt.isStuffingStation) && idx === 0) {
+        const activeStyle = getShapingStyleById(getSelectedShapeIdForStation(activeSt), activeSt.id);
+        effectiveLabel = `${activeStyle.emoji} ${activeStyle.shortName} (Phím R)`;
+        effectiveDesc = activeStyle.desc;
+      }
       btn.disabled = false;
       if (state.isCookingBusy) {
         btn.setAttribute('aria-disabled', 'true');
-        btn.setAttribute('aria-label', `Đang chế biến: ${act.label}`);
-        btn.title = act.desc;
+        btn.setAttribute('aria-label', `Đang chế biến: ${effectiveLabel}`);
+        btn.title = effectiveDesc;
         btn.className = 'game-btn btn-3d-orange py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-extrabold font-game flex items-center justify-center gap-1.5 col-span-full sm:col-span-1 shadow-md opacity-60 cursor-not-allowed';
         btn.textContent = '⏳ Đang chế biến...';
       } else {
         btn.removeAttribute('aria-disabled');
-        btn.setAttribute('aria-label', act.label);
-        btn.title = act.desc;
+        btn.setAttribute('aria-label', effectiveLabel);
+        btn.title = effectiveDesc;
         btn.className = 'game-btn btn-3d-orange py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-extrabold font-game flex items-center justify-center gap-1.5 col-span-full sm:col-span-1 shadow-md';
-        btn.textContent = act.label;
+        btn.textContent = effectiveLabel;
       }
     });
   }

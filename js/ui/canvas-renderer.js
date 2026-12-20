@@ -207,12 +207,43 @@ export function drawWorkbenchCanvas() {
       ctx.lineWidth = 2.5;
 
       ctx.beginPath();
-      if (item.kind === 'rolled') ctx.roundRect(cx - 44, cy - 18, 88, 36, 16);
-      else if (item.kind === 'stuffed') ctx.ellipse(cx, cy, 48, 24, 0, 0, Math.PI * 2);
-      else if (item.kind === 'beverage') ctx.roundRect(cx - 22, cy - 30, 44, 60, 10);
-      else ctx.arc(cx, cy, item.cutState === 'minced' ? 16 : 22, 0, Math.PI * 2);
+      if (item.shapeId === 'shape_ball') {
+        ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+      } else if (item.shapeId === 'roll_round') {
+        ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+      } else if (item.shapeId === 'clamp_round') {
+        ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+      } else if (item.shapeId === 'clamp_square') {
+        ctx.roundRect(cx - 28, cy - 24, 56, 48, 8);
+      } else if (item.shapeId === 'clamp_cylinder_large') {
+        ctx.roundRect(cx - 52, cy - 20, 104, 40, 18);
+      } else if (item.shapeId === 'clamp_cylinder_small') {
+        ctx.roundRect(cx - 46, cy - 10, 92, 20, 10);
+      } else if (item.kind === 'rolled') {
+        ctx.roundRect(cx - 44, cy - 18, 88, 36, 16);
+      } else if (item.kind === 'stuffed') {
+        ctx.ellipse(cx, cy, 48, 24, 0, 0, Math.PI * 2);
+      } else if (item.kind === 'beverage') {
+        ctx.roundRect(cx - 22, cy - 30, 44, 60, 10);
+      } else {
+        ctx.arc(cx, cy, item.cutState === 'minced' ? 16 : 22, 0, Math.PI * 2);
+      }
       ctx.fill();
       ctx.stroke();
+
+      // Visual cues distinguishing inner filling layers or spiral coils
+      if (item.shapeId === 'roll_round') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 16, 0, Math.PI * 1.6);
+        ctx.stroke();
+      } else if (item.shapeId === 'clamp_round' || item.shapeId === 'clamp_square' || item.shapeId === 'clamp_cylinder_large' || item.shapeId === 'clamp_cylinder_small') {
+        const innerColor = (item.innerItems && item.innerItems[0] && item.innerItems[0].color) || '#f97316';
+        ctx.fillStyle = innerColor;
+        const halfW = item.shapeId === 'clamp_round' ? 24 : (item.shapeId === 'clamp_square' ? 24 : (item.shapeId === 'clamp_cylinder_large' ? 44 : 38));
+        ctx.fillRect(cx - halfW, cy - 4, halfW * 2, 8);
+      }
 
       ctx.font = '22px sans-serif';
       ctx.textAlign = 'center';

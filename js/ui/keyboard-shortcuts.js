@@ -377,9 +377,9 @@ export function bindEvents() {
       } else if (k === 'r') {
         e.preventDefault();
         const st = STATIONS.find(s => s.id === state.activeStationId);
-        if (st && st.isRollingStation) performStationAction('roll_tight');
-        else if (st && st.isStuffingStation) performStationAction('stuff_pack');
-        else announceNVDA('Phím R dùng tại Bàn Cuộn hoặc Trạm Nhồi! Hãy chọn dụng cụ số 2 hoặc số 3.', 'polite');
+        if (st && st.isRollingStation) performStationAction(state.selectedRollShapeId || 'roll_cylinder');
+        else if (st && st.isStuffingStation) performStationAction(state.selectedStuffShapeId || 'stuff_pack');
+        else announceNVDA('Phím R dùng tại Bàn Cuốn hoặc Trạm Kẹp & Nhồi! Hãy chọn dụng cụ số 2 hoặc số 3.', 'polite');
       } else if (k === 's') {
         e.preventDefault();
         const st = STATIONS.find(s => s.id === state.activeStationId);

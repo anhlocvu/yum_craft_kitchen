@@ -181,6 +181,7 @@ const trackedIds = [
   'station-selector-grid', 'active-station-badge', 'canvas-overlay-station-name', 'canvas-overlay-temp',
   'station-desc-sub', 'station-items-count-label', 'heading-station-actions', 'heading-station-items',
   'station-wrapper-vessel-selector', 'wrap-vessel-selector-title', 'wrap-vessel-selected-label', 'wrap-vessel-selector-hint', 'wrap-vessel-options-container',
+  'shaping-style-group', 'shaping-style-label', 'shaping-style-select', 'shaping-style-desc',
   'workbench-canvas', 'station-action-buttons', 'station-items-list', 'btn-station-to-staging', 'btn-clear-station-items',
   'staging-count-badge', 'btn-staging-to-station', 'staging-items-list',
   'spice-target-station', 'spice-target-staging', 'spices-grid',
@@ -199,6 +200,7 @@ trackedIds.forEach(id => elementsById.set(id, createMockElement('div', id)));
 ['modal-help', 'modal-finish-dish', 'modal-confirm-back', 'modal-confirm-back-to-menu', 'modal-settings'].forEach(id => {
   elementsById.get(id).tagName = 'DIALOG';
 });
+elementsById.get('shaping-style-select').tagName = 'SELECT';
 
 const windowListeners = {};
 const playedExternalAudios = [];
@@ -294,7 +296,7 @@ async function test(name, fn) {
   try {
     await fn();
     passed++;
-    console.log(`PASS: ${name}`);
+    process.stdout.write(`PASS: ${name}\n`);
   } catch (err) {
     failed++;
     console.error(`FAIL: ${name}\n  -> ${err.stack || err.message}`);
@@ -897,6 +899,71 @@ function resetStation() {
     assert.strictEqual(html.includes('id="nvda-live-assertive-a" class="sr-only-live" role="alert"'), false, 'Bo role="alert" du thua tren live region');
   });
 
-  console.log(`\nSUMMARY: ${passed} passed, ${failed} failed.`);
+  await test('T17: Combo box tao hinh chuan WCAG 2.2 / NVDA trong Ban Cuon & Tram Kep Nhoi va phim R', async () => {
+    // Check accessible <select> markup in index.html
+    assert.ok(html.includes('<label id="shaping-style-label" for="shaping-style-select"'), 'Phai co <label for="shaping-style-select">');
+    assert.ok(html.includes('<select id="shaping-style-select"'), 'Phai co combo box native <select id="shaping-style-select">');
+    assert.ok(html.includes('aria-describedby="shaping-style-desc"'), 'Combo box phai gan aria-describedby="shaping-style-desc"');
+
+    // Test rolling_mat: 3 options, focus retention, NVDA announcement, & R shortcut
+    resetStation();
+    api.state.currentScreen = 'kitchen';
+    api.state.activeKitchenTab = 'workbench';
+    api.state.activeStationId = 'rolling_mat';
+    api.state.selectedRollShapeId = 'roll_cylinder';
+    api.state.selectedStuffShapeId = 'stuff_pack';
+    api.state.stationItems.push(makeItem('rice_paper'), makeItem('tofu'));
+    api.renderWorkbench();
+
+    const shapeSelect = mockDoc.getElementById('shaping-style-select');
+    const shapeDesc = mockDoc.getElementById('shaping-style-desc');
+    const actContainer = mockDoc.getElementById('station-action-buttons');
+    assert.strictEqual(shapeSelect.children.length, 3, 'Ban Cuon phai co 3 tuy chon trong combo box');
+    assert.deepStrictEqual(shapeSelect.children.map(o => o.value), ['roll_cylinder', 'roll_round', 'shape_ball']);
+    assert.strictEqual(shapeSelect.value, 'roll_cylinder');
+
+    // Change combo box to shape_ball while focused on select
+    ['nvda-live-assertive-a', 'nvda-live-assertive-b', 'nvda-live-polite-a', 'nvda-live-polite-b'].forEach(id => {
+      mockDoc.getElementById(id).textContent = '';
+    });
+    shapeSelect.focus();
+    shapeSelect.value = 'shape_ball';
+    shapeSelect.dispatchEvent({ type: 'change', target: shapeSelect });
+
+    assert.strictEqual(api.state.selectedRollShapeId, 'shape_ball');
+    assert.strictEqual(mockDoc.activeElement, shapeSelect, 'Doi combo box phai giu nguyen focus tren select cho NVDA');
+    assert.ok(shapeDesc.textContent.includes('viên tròn'), `Mo ta dong phai cap nhat: ${shapeDesc.textContent}`);
+    assert.ok(actContainer.children[0].textContent.includes('Vo viên') || actContainer.children[0].getAttribute('aria-label').includes('Vo viên'), 'Nut hanh dong phai dong bo theo combo box');
+    assert.ok(getLiveText('polite').includes('Vo viên'), 'Phai thong bao NVDA khi doi kieu tao hinh');
+
+    // Press R shortcut to execute shape_ball
+    mockWindow.dispatchEvent({ type: 'keydown', key: 'r', target: mockDoc.body });
+    assert.strictEqual(api.state.stationItems.length, 1);
+    assert.strictEqual(api.state.stationItems[0].shapeId, 'shape_ball');
+
+    // Switch to stuffing_station: 5 options, independent selection state preserved
+    resetStation();
+    api.state.activeStationId = 'stuffing_station';
+    api.state.stationItems.push(makeItem('banh_mi_vn'), makeItem('egg'));
+    api.renderWorkbench();
+
+    assert.strictEqual(shapeSelect.children.length, 5, 'Tram Kep & Nhoi phai co 5 tuy chon trong combo box');
+    assert.deepStrictEqual(
+      shapeSelect.children.map(o => o.value),
+      ['stuff_pack', 'clamp_round', 'clamp_square', 'clamp_cylinder_large', 'clamp_cylinder_small']
+    );
+    assert.strictEqual(shapeSelect.value, 'stuff_pack');
+
+    shapeSelect.value = 'clamp_cylinder_small';
+    shapeSelect.dispatchEvent({ type: 'change', target: shapeSelect });
+    assert.strictEqual(api.state.selectedStuffShapeId, 'clamp_cylinder_small');
+    assert.strictEqual(api.state.selectedRollShapeId, 'shape_ball', 'Lua chon cua Ban Cuon van phai duoc giu doc lap');
+
+    mockWindow.dispatchEvent({ type: 'keydown', key: 'r', target: mockDoc.body });
+    assert.strictEqual(api.state.stationItems.length, 1);
+    assert.strictEqual(api.state.stationItems[0].shapeId, 'clamp_cylinder_small');
+  });
+
+  process.stdout.write(`\nSUMMARY: ${passed} passed, ${failed} failed.\n`);
   if (failed > 0) process.exit(1);
 })();

@@ -132,6 +132,14 @@ export function formatActionHistoryChain(actions, cookLevel = 1, hasIce = false,
     whisked: 'đánh bông sánh mịn',
     rolled: 'cuộn chặt',
     stuffed: 'nhồi nhân',
+    roll_cylinder: 'cuốn hình trụ',
+    roll_round: 'cuộn hình tròn',
+    shape_ball: 'vo viên bọc tròn',
+    stuff_pack: 'xẻ ruột nhồi nhân',
+    clamp_round: 'kẹp hình tròn',
+    clamp_square: 'kẹp hình vuông',
+    clamp_cylinder_large: 'kẹp hình trụ lớn',
+    clamp_cylinder_small: 'kẹp hình trụ nhỏ',
     boiled: 'luộc chín mềm',
     fried: 'áp chảo',
     deep_fried: 'chiên ngập dầu',
@@ -223,6 +231,14 @@ export function formatActionHistoryChain(actions, cookLevel = 1, hasIce = false,
     }
     if (act === 'rolled') return 'cuộn trọn chặt tay';
     if (act === 'stuffed') return 'nhồi đầy đặn vào ruột';
+    if (act === 'roll_cylinder') return 'cuốn theo hình trụ gọn gàng';
+    if (act === 'roll_round') return 'cuộn theo hình tròn đồng đều';
+    if (act === 'shape_ball') return 'vo viên bọc kín nhân thành viên tròn';
+    if (act === 'stuff_pack') return 'xẻ ruột và nhồi đầy đặn vào trong';
+    if (act === 'clamp_round') return 'kẹp 2 mặt vỏ thành hình tròn';
+    if (act === 'clamp_square') return 'kẹp theo kiểu hình vuông gọn gàng';
+    if (act === 'clamp_cylinder_large') return 'kẹp thành ổ hình trụ lớn';
+    if (act === 'clamp_cylinder_small') return 'kẹp theo hình trụ nhỏ thon gọn';
     if (act === 'minced') return 'băm nhuyễn';
     if (act === 'diced') return 'thái hạt lựu';
     if (act === 'sliced') return 'thái lát';
@@ -447,81 +463,62 @@ export function generateSensoryTastingReview(items, analysis, character, dishNam
     ? (isDrinkOrSmoothie ? `Thức uống '${finalDishName}'` : `Món '${finalDishName}'`)
     : (isDrinkOrSmoothie ? 'Thức uống' : 'Món ăn');
 
-  if (rolledItem) {
-    const outer = rolledItem.outerItem ? rolledItem.outerItem.name : rolledItem.name;
-    const outerCook = methodToText(rolledItem.cookMethod, rolledItem.cookLevel, rolledItem.outerItem?.needsCooking);
-    const rollVerb = (outerCook.startsWith('còn ') || outerCook.startsWith('tươi ')) ? outerCook : `được ${outerCook}`;
-    const innerList = (rolledItem.innerItems && rolledItem.innerItems.length > 0)
-      ? rolledItem.innerItems
-      : (rolledItem.subItems || []).filter(s => s !== rolledItem.outerItem && s.uid !== rolledItem.outerItem?.uid);
+  const formatLayeredInners = (innerList, fallbackText) => {
+    if (!innerList || innerList.length === 0) return fallbackText;
     const innerGroups = groupItemsByCookingHistory(innerList);
-    const cookedInnerGroups = innerGroups.filter(g => g.actions.length > 0);
-    let inners = 'nhân béo bùi';
-    if (innerList.length > 0) {
-      if (cookedInnerGroups.length >= 2) {
-        inners = innerGroups.map(g => g.actions.length > 0 ? `${formatNaturalList(g.names, 'và')} (${g.actionDesc})` : formatNaturalList(g.names, 'và')).join(' kết hợp cùng ');
-      } else {
-        inners = formatNaturalList(innerList.map(s => s.name), 'và');
-      }
+    const hasAnyCookedOrPrepped = innerGroups.some(g => g.actions.length > 0);
+    if (hasAnyCookedOrPrepped) {
+      return innerGroups
+        .map(g => (g.actions.length > 0
+          ? `${formatNaturalList(g.names, 'và')} (${g.actionDesc})`
+          : formatNaturalList(g.names, 'và')))
+        .join(' kết hợp cùng ');
     }
+    return formatNaturalList(innerList.map(s => s.name), 'và');
+  };
 
-    const outerSpicesList = formatSpiceListWithQuantities(rolledItem.outerSpices || (rolledItem.outerItem && rolledItem.outerItem.spicesApplied));
-    const innerSpicesList = formatSpiceListWithQuantities(rolledItem.innerSpices || (rolledItem.innerItems && rolledItem.innerItems.flatMap(i => i.spicesApplied || [])));
+  const shapeVerbMap = {
+    roll_cylinder: { action: 'cuốn theo hình trụ trọn phần nhân', prepOuter: 'cuốn hình trụ' },
+    roll_round: { action: 'cuộn theo hình tròn ôm trọn phần nhân', prepOuter: 'cuộn hình tròn' },
+    shape_ball: { action: 'vo viên bọc kín phần nhân', prepOuter: 'vo viên bọc tròn' },
+    stuff_pack: { action: 'xẻ ruột nhồi đẫm phần nhân', prepOuter: 'xẻ ruột nhồi nhân' },
+    clamp_round: { action: 'kẹp thành hình tròn ôm phần nhân', prepOuter: 'kẹp hình tròn' },
+    clamp_square: { action: 'kẹp theo kiểu hình vuông ôm phần nhân', prepOuter: 'kẹp hình vuông' },
+    clamp_cylinder_large: { action: 'kẹp thành hình trụ lớn ôm trọn phần nhân', prepOuter: 'kẹp hình trụ lớn' },
+    clamp_cylinder_small: { action: 'kẹp theo hình trụ nhỏ ôm phần nhân', prepOuter: 'kẹp hình trụ nhỏ' }
+  };
+
+  if (rolledItem || stuffedItem) {
+    const layeredItem = rolledItem || stuffedItem;
+    const isRolled = layeredItem.kind === 'rolled';
+    const outer = layeredItem.outerItem ? layeredItem.outerItem.name : layeredItem.name;
+    const outerCook = methodToText(layeredItem.cookMethod, layeredItem.cookLevel, layeredItem.outerItem?.needsCooking);
+    const outerVerb = (outerCook.startsWith('còn ') || outerCook.startsWith('tươi ')) ? outerCook : `được ${outerCook}`;
+    const innerList = (layeredItem.innerItems && layeredItem.innerItems.length > 0)
+      ? layeredItem.innerItems
+      : (layeredItem.subItems || []).filter(s => s !== layeredItem.outerItem && s.uid !== layeredItem.outerItem?.uid);
+    const inners = formatLayeredInners(innerList, isRolled ? 'nhân béo bùi' : 'nhân đậm đà');
+    const shapeMeta = shapeVerbMap[layeredItem.shapeId] || {
+      action: isRolled ? 'cuộn trọn phần nhân' : 'nhồi đẫm phần nhân'
+    };
+
+    const outerSpicesList = formatSpiceListWithQuantities(layeredItem.outerSpices || (layeredItem.outerItem && layeredItem.outerItem.spicesApplied));
+    const innerSpicesList = formatSpiceListWithQuantities(layeredItem.innerSpices || (layeredItem.innerItems && layeredItem.innerItems.flatMap(i => i.spicesApplied || [])));
 
     const outerSpiceText = outerSpicesList.length > 0 ? `, được nêm ${formatNaturalList(outerSpicesList, 'và')} bên ngoài` : '';
-    const innerSpiceText = innerSpicesList.length > 0 ? `. Được nêm với ${formatNaturalList(innerSpicesList, 'và')} bên trong` : '';
+    const innerSpiceText = innerSpicesList.length > 0 ? `. Được nêm ${isRolled ? '' : 'đậm đà '}với ${formatNaturalList(innerSpicesList, 'và')} bên trong` : '';
 
     if (outerSpiceText && innerSpiceText) {
-      structureDesc = `${subject} với lớp vỏ ${outer} ${rollVerb}${outerSpiceText}, cuộn trọn phần nhân ${inners}${innerSpiceText}`;
+      structureDesc = `${subject} với lớp vỏ ${outer} ${outerVerb}${outerSpiceText}, ${shapeMeta.action} ${inners}${innerSpiceText}`;
     } else if (outerSpiceText) {
-      structureDesc = `${subject} với lớp vỏ ${outer} ${rollVerb}${outerSpiceText}, cuộn trọn phần nhân thanh đạm ${inners} bên trong`;
+      structureDesc = `${subject} với lớp vỏ ${outer} ${outerVerb}${outerSpiceText}, ${shapeMeta.action} thanh đạm ${inners} bên trong`;
     } else if (innerSpiceText) {
-      structureDesc = `${subject} với lớp vỏ ${outer} ${rollVerb} bên ngoài, cuộn trọn phần nhân ${inners}${innerSpiceText}`;
+      structureDesc = `${subject} với lớp vỏ ${outer} ${outerVerb} bên ngoài, ${shapeMeta.action} ${inners}${innerSpiceText}`;
     } else {
-      structureDesc = `${subject} với ${outer} ${rollVerb}, cuộn trọn lớp ${inners} ở bên trong`;
+      structureDesc = `${subject} với lớp vỏ ${outer} ${outerVerb}, ${shapeMeta.action} ${inners} ở bên trong`;
     }
 
-    const extraSideItems = items.filter(it => it !== rolledItem);
-    if (extraSideItems.length > 0) {
-      const sideGroups = groupItemsByCookingHistory(extraSideItems);
-      const sidePhrases = sideGroups.map(g => `${formatNaturalList(g.names, 'và')} ${g.actionDesc}`);
-      structureDesc += `, ăn kèm ${formatNaturalList(sidePhrases, 'và')}`;
-    }
-  } else if (stuffedItem) {
-    const vessel = stuffedItem.outerItem ? stuffedItem.outerItem.name : stuffedItem.name;
-    const vesselCook = methodToText(stuffedItem.cookMethod, stuffedItem.cookLevel, stuffedItem.outerItem?.needsCooking);
-    const cookVerb = (vesselCook.startsWith('còn ') || vesselCook.startsWith('tươi ')) ? vesselCook : `được ${vesselCook}`;
-    const innerList = (stuffedItem.innerItems && stuffedItem.innerItems.length > 0)
-      ? stuffedItem.innerItems
-      : (stuffedItem.subItems || []).filter(s => s !== stuffedItem.outerItem && s.uid !== stuffedItem.outerItem?.uid);
-    const innerGroups = groupItemsByCookingHistory(innerList);
-    const cookedInnerGroups = innerGroups.filter(g => g.actions.length > 0);
-    let inners = 'nhân đậm đà';
-    if (innerList.length > 0) {
-      if (cookedInnerGroups.length >= 2) {
-        inners = innerGroups.map(g => g.actions.length > 0 ? `${formatNaturalList(g.names, 'và')} (${g.actionDesc})` : formatNaturalList(g.names, 'và')).join(' kết hợp cùng ');
-      } else {
-        inners = formatNaturalList(innerList.map(s => s.name), 'và');
-      }
-    }
-
-    const outerSpicesList = formatSpiceListWithQuantities(stuffedItem.outerSpices || (stuffedItem.outerItem && stuffedItem.outerItem.spicesApplied));
-    const innerSpicesList = formatSpiceListWithQuantities(stuffedItem.innerSpices || (stuffedItem.innerItems && stuffedItem.innerItems.flatMap(i => i.spicesApplied || [])));
-
-    const outerSpiceText = outerSpicesList.length > 0 ? `, được nêm ${formatNaturalList(outerSpicesList, 'và')} bên ngoài` : '';
-    const innerSpiceText = innerSpicesList.length > 0 ? `. Được nêm đậm đà với ${formatNaturalList(innerSpicesList, 'và')} bên trong` : '';
-
-    if (outerSpiceText && innerSpiceText) {
-      structureDesc = `${subject} với lớp vỏ ${vessel} ${cookVerb}${outerSpiceText}, nhồi đẫm phần nhân ${inners}${innerSpiceText}`;
-    } else if (outerSpiceText) {
-      structureDesc = `${subject} với lớp vỏ ${vessel} ${cookVerb}${outerSpiceText}, nhồi phần nhân thanh đạm ${inners} bên trong`;
-    } else if (innerSpiceText) {
-      structureDesc = `${subject} với lớp vỏ ${vessel} ${cookVerb} bên ngoài, nhồi đẫm phần nhân ${inners}${innerSpiceText}`;
-    } else {
-      structureDesc = `${subject} với lớp vỏ ${vessel} ${cookVerb} bên ngoài, được nhồi đầy đặn nhân ${inners} bên trong`;
-    }
-
-    const extraSideItems = items.filter(it => it !== stuffedItem);
+    const extraSideItems = items.filter(it => it !== layeredItem);
     if (extraSideItems.length > 0) {
       const sideGroups = groupItemsByCookingHistory(extraSideItems);
       const sidePhrases = sideGroups.map(g => `${formatNaturalList(g.names, 'và')} ${g.actionDesc}`);

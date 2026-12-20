@@ -66,6 +66,7 @@ export function analyzeCulinaryChemistry(items) {
   const alcoholIds = ['red_wine', 'white_wine', 'rice_wine_de', 'purple_rice_wine', 'cooking_wine_mirin', 'dark_rum', 'craft_beer'];
   const gelatinStarchIds = ['tapioca_starch', 'corn_starch', 'glutinous_rice_flour', 'agar_powder'];
   const allStructures = new Set();
+  const allShapes = new Set();
 
   function walkItem(it, weight = 1.0) {
     if (it.kind === 'rolled') allStructures.add('rolled');
@@ -74,6 +75,7 @@ export function analyzeCulinaryChemistry(items) {
     else if (it.kind === 'beverage') allStructures.add('beverage');
     else if (it.kind === 'mixed') allStructures.add('mixed');
     else allStructures.add('loose');
+    if (it.shapeId) allShapes.add(it.shapeId);
 
     if (it.isFreshBalancer && it.cookLevel <= 1) hasFreshBalancer = true;
     if ((it.cookMethod === 'boiled' || it.cookMethod === 'pressure_cooked') && it.cookLevel >= 1) hasBoiledSoup = true;
@@ -210,12 +212,28 @@ export function analyzeCulinaryChemistry(items) {
     blended.aroma += Math.min(2.0, marinationCount * 0.5);
     synergies.push('🔥🧄 Gia Vị Ướp Thấm Sâu Khi Nấu');
   }
-  // 8. Structural synergies
-  if (allStructures.has('rolled')) {
-    synergies.push('🌯 Kết Cấu Món Cuốn Đa Tầng (Lớp vỏ ôm trọn nhân)');
-  }
-  if (allStructures.has('stuffed')) {
-    synergies.push('🥖 Kết Cấu Bánh Kẹp Nhồi Nhân Đậm Đà');
+  // 8. Structural synergies (shape-aware, zero recipe assumptions)
+  const shapeSynergyMap = {
+    roll_cylinder: '🌯 Kết Cấu Cuốn Hình Trụ Đa Tầng (Lớp vỏ cuốn gọn ôm trọn nhân)',
+    roll_round: '🌀 Kết Cấu Cuộn Tròn Đa Tầng (Lớp vỏ cuộn khoanh tròn ôm lấy nhân)',
+    shape_ball: '🍙 Kết Cấu Vo Viên Bọc Nhân (Vỏ ngoài bọc kín nhân thành viên tròn)',
+    stuff_pack: '🥖 Kết Cấu Nhồi Nhân Đậm Đà (Xẻ ruột vỏ và nhồi đầy nhân bên trong)',
+    clamp_round: '🍔 Kết Cấu Kẹp Hình Tròn (2 mặt vỏ tròn kẹp chặt lớp nhân ở giữa)',
+    clamp_square: '🥪 Kết Cấu Kẹp Hình Vuông (Vỏ kẹp vuông vức giữ trọn phần nhân bên trong)',
+    clamp_cylinder_large: '🥖 Kết Cấu Kẹp Hình Trụ Lớn (Ổ vỏ trụ lớn kẹp đầy đặn phần nhân)',
+    clamp_cylinder_small: '🥨 Kết Cấu Kẹp Hình Trụ Nhỏ (Thanh trụ nhỏ thon gọn kẹp phần nhân)'
+  };
+  if (allShapes.size > 0) {
+    allShapes.forEach((sh) => {
+      if (shapeSynergyMap[sh]) synergies.push(shapeSynergyMap[sh]);
+    });
+  } else {
+    if (allStructures.has('rolled')) {
+      synergies.push('🌯 Kết Cấu Món Cuốn Đa Tầng (Lớp vỏ ôm trọn nhân)');
+    }
+    if (allStructures.has('stuffed')) {
+      synergies.push('🥖 Kết Cấu Bánh Kẹp Nhồi Nhân Đậm Đà');
+    }
   }
   // 9. Tinh dầu thơm từ hành kết hợp độ béo
   if (hasShallotOrScallionOil && (hasStarchOrGrains || hasMeatOrSavory || blended.aroma >= 2.0)) {

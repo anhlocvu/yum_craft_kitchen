@@ -10,6 +10,8 @@ import {
   FRIDGE_CATEGORIES,
   INGREDIENTS,
   STATIONS,
+  SHAPING_STYLES,
+  getShapingStylesForStation,
   SPICES,
   GARNISH_OPTIONS,
   FLAVOR_DIMENSIONS
@@ -42,7 +44,7 @@ async function test(name, fn) {
   try {
     await fn();
     passed++;
-    console.log(`PASS: ${name}`);
+    process.stdout.write(`PASS: ${name}\n`);
   } catch (err) {
     failed++;
     console.error(`FAIL: ${name}\n  -> ${err.stack || err.message}`);
@@ -332,5 +334,96 @@ await test('U9: Pure sensory & multi-dish review across salty/spicy/burnt/raw-me
   assert.ok(multiReview.speech.length > 10);
 });
 
-console.log(`\nUNIT SUMMARY: ${passed} passed, ${failed} failed.`);
+await test('U10: 8 shaping styles across rolling & stuffing stations (zero hardcoded recipes) & complete cooking history', async () => {
+  assert.strictEqual(SHAPING_STYLES.length, 8);
+  const rollStyles = getShapingStylesForStation('rolling_mat');
+  const stuffStyles = getShapingStylesForStation('stuffing_station');
+  assert.deepStrictEqual(rollStyles.map((s) => s.id), ['roll_cylinder', 'roll_round', 'shape_ball']);
+  assert.deepStrictEqual(stuffStyles.map((s) => s.id), ['stuff_pack', 'clamp_round', 'clamp_square', 'clamp_cylinder_large', 'clamp_cylinder_small']);
+
+  const hooks = {
+    announce: () => {},
+    playExternalAudio: async () => {},
+    playSoundEffect: () => {},
+    renderWorkbench: () => {},
+    renderAll: () => {}
+  };
+
+  // Test all 8 styles with completely non-traditional/arbitrary outer + inner ingredients (zero hardcoded recipes)
+  for (const style of SHAPING_STYLES) {
+    resetPureState();
+    state.activeStationId = style.stationId;
+    addIngredientToState('tofu'); // arbitrary outer shell
+    addIngredientToState('strawberry'); // arbitrary inner filling 1
+    addIngredientToState('instant_ramen'); // arbitrary inner filling 2
+    if (style.stationId === 'rolling_mat') {
+      state.selectedWrapperUid = state.stationItems[0].uid;
+    } else {
+      state.selectedVesselUid = state.stationItems[0].uid;
+    }
+    await performStationAction(style.id, hooks);
+    assert.strictEqual(state.stationItems.length, 1);
+    const shaped = state.stationItems[0];
+    assert.strictEqual(shaped.shapeId, style.id);
+    assert.strictEqual(shaped.shapeLabel, style.shortName);
+    assert.strictEqual(shaped.kind, style.kind);
+    assert.ok(shaped.actionHistory.includes(style.id), `actionHistory should include ${style.id}`);
+    const desc = describeItemStateShort(shaped);
+    assert.ok(desc.toLowerCase().includes(style.historyLabel.toLowerCase()) || desc.toLowerCase().includes(style.shortName.toLowerCase()), `describeItemStateShort should describe ${style.id}, got: ${desc}`);
+  }
+
+  // Test multi-step cooking history preservation: prep inner filling -> spice inner -> shape (shape_ball) -> spice outer -> bake -> tasting review & structureSummary
+  resetPureState();
+  state.activeStationId = 'cutting_board';
+  addIngredientToState('beef');
+  await performStationAction('slice', hooks);
+  state.activeStationId = 'frying_pan';
+  await performStationAction('fry_step', hooks);
+  applySpiceToState('black_pepper');
+  moveStationToStagingState();
+
+  state.activeStationId = 'rolling_mat';
+  addIngredientToState('wheat_flour');
+  state.activeStationId = 'mixing_table';
+  addIngredientToState('milk');
+  await performStationAction('knead_dough', hooks);
+  const doughUid = state.stationItems[0].uid;
+  moveStagingToStationState();
+  state.activeStationId = 'rolling_mat';
+  state.selectedWrapperUid = doughUid;
+  await performStationAction('shape_ball', hooks);
+  applySpiceToState('sesame_oil');
+
+  state.activeStationId = 'oven';
+  await performStationAction('bake_step', hooks);
+
+  const finalItem = state.stationItems[0];
+  assert.strictEqual(finalItem.shapeId, 'shape_ball');
+  assert.deepStrictEqual(finalItem.actionHistory, ['kneaded', 'shape_ball', 'baked']);
+  assert.deepStrictEqual(finalItem.innerItems[0].actionHistory, ['sliced', 'fried', 'baked']);
+
+  const analysis = analyzeCulinaryChemistry([finalItem]);
+  assert.ok(analysis.structureSummary.includes('Vo viên') || analysis.structureSummary.includes('vo viên'));
+  assert.ok(analysis.structureSummary.includes('Thịt bò thăn'));
+
+  const review = generateSensoryTastingReview([finalItem], analysis, CHARACTERS[0], 'Bánh Bao Bò Nướng');
+  assert.ok(review.sensorySentence.includes('vo viên'), `sensorySentence should mention vo viên, got: ${review.sensorySentence}`);
+  assert.ok(review.sensorySentence.includes('Thịt bò thăn'), 'sensorySentence should name inner filling');
+  assert.ok(review.sensorySentence.includes('thái lát') && review.sensorySentence.includes('áp chảo'), `sensorySentence should include inner cooking history, got: ${review.sensorySentence}`);
+
+  // Test square clamp + sensory wording
+  resetPureState();
+  state.activeStationId = 'stuffing_station';
+  addIngredientToState('banh_mi_vn');
+  addIngredientToState('egg');
+  state.selectedVesselUid = state.stationItems[0].uid;
+  await performStationAction('clamp_square', hooks);
+  state.activeStationId = 'grill_pan';
+  await performStationAction('grill_pan_step', hooks);
+  const sqAnalysis = analyzeCulinaryChemistry(state.stationItems);
+  const sqReview = generateSensoryTastingReview(state.stationItems, sqAnalysis, CHARACTERS[0], 'Bánh Kẹp Trứng');
+  assert.ok(sqReview.sensorySentence.includes('kẹp theo kiểu hình vuông') || sqReview.sensorySentence.includes('kẹp hình vuông'), `got: ${sqReview.sensorySentence}`);
+});
+
+process.stdout.write(`\nUNIT SUMMARY: ${passed} passed, ${failed} failed.\n`);
 if (failed > 0) process.exit(1);

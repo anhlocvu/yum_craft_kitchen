@@ -1,4 +1,4 @@
-import { STATIONS } from '../data/stations.js';
+import { STATIONS, getShapingStyleById } from '../data/stations.js';
 import { state } from '../core/state.js';
 import { itemContainsIce, formatNaturalList } from './food-item.js';
 import { combineFlavorProfiles } from './chemistry.js';
@@ -35,7 +35,10 @@ const HEAT_METHODS = {
 
 const NON_HEAT_METHODS = [
   'none', 'stirred', 'shaken', 'brewed', 'blended',
-  'rolled', 'stuffed', 'mixed', 'kneaded', 'whisked'
+  'rolled', 'stuffed',
+  'roll_cylinder', 'roll_round', 'shape_ball',
+  'stuff_pack', 'clamp_round', 'clamp_square', 'clamp_cylinder_large', 'clamp_cylinder_small',
+  'mixed', 'kneaded', 'whisked'
 ];
 
 const METHOD_SHORT_LABELS = {
@@ -48,6 +51,14 @@ const METHOD_SHORT_LABELS = {
   blended: 'xay sinh tố',
   rolled: 'cuộn tròn',
   stuffed: 'nhồi nhân',
+  roll_cylinder: 'cuốn hình trụ',
+  roll_round: 'cuộn hình tròn',
+  shape_ball: 'vo viên bọc tròn',
+  stuff_pack: 'xẻ ruột nhồi nhân',
+  clamp_round: 'kẹp hình tròn',
+  clamp_square: 'kẹp hình vuông',
+  clamp_cylinder_large: 'kẹp hình trụ lớn',
+  clamp_cylinder_small: 'kẹp hình trụ nhỏ',
   sliced: 'thái lát',
   diced: 'thái hạt lựu',
   minced: 'băm nhuyễn',
@@ -176,164 +187,136 @@ function handleCutAction(actionId, hooks) {
   hooks.renderAll();
 }
 
-function handleRollAction(_actionId, hooks) {
-  if (state.stationItems.length < 2) {
-    hooks.announce('Để cuốn, bạn cần ít nhất 2 nguyên liệu: 1 nguyên liệu làm lớp vỏ ngoài (như bánh tráng, rong biển, lá lốt hoặc lát thịt bò) và các nguyên liệu làm nhân bên trong!', 'polite');
-    return;
-  }
-
-  let wrapperIdx = state.stationItems.findIndex((i) => i.uid === state.selectedWrapperUid);
-  if (wrapperIdx === -1) {
+/**
+ * Select the outer shell index from stationItems based on explicit user choice or natural fallback.
+ */
+function pickOuterShellIndex(stationId) {
+  if (stationId === 'rolling_mat') {
+    const selectedIdx = state.stationItems.findIndex((i) => i.uid === state.selectedWrapperUid);
+    if (selectedIdx !== -1) return selectedIdx;
     const preferred = state.stationItems.findIndex((i) =>
       i.canBeWrapper || i.baseId === 'rice_paper' || i.baseId === 'nori_seaweed' ||
       i.baseId === 'betel_leaf' || i.baseId === 'pho_sheet' || i.baseId === 'tortilla_wrap' ||
       i.baseId === 'beef' || i.baseId === 'pork_belly' || i.baseId === 'scallion'
     );
-    wrapperIdx = preferred !== -1 ? preferred : 0;
+    return preferred !== -1 ? preferred : 0;
   }
 
-  const [outerWrapper] = state.stationItems.splice(wrapperIdx, 1);
-  const innerFillings = [...state.stationItems];
-  hooks.playSoundEffect('roll');
-
-  const combinedFlavors = combineFlavorProfiles([outerWrapper, ...innerFillings]);
-  const { combinedSpices, outerSpices, innerSpices } = mergeLayeredSpices(outerWrapper, innerFillings);
-
-  let anyNeedsCooking = outerWrapper.needsCooking && outerWrapper.cookLevel === 0;
-  let maxCookLevel = outerWrapper.cookLevel;
-  innerFillings.forEach((f) => {
-    if (f.needsCooking && f.cookLevel === 0) anyNeedsCooking = true;
-    if (f.cookLevel > maxCookLevel) maxCookLevel = f.cookLevel;
-  });
-
-  combinedFlavors.aroma += 1.5;
-  combinedFlavors.umami += 0.8;
-
-  const fillingNames = formatNaturalList(innerFillings.map((i) => i.name), 'và');
-  const rolledName = `${outerWrapper.name} cuộn [${fillingNames}]`;
-  const outerTexture = outerWrapper.texture === 'crispy' ? 'crispy' : 'soft';
-
-  const inheritedRollActions = [...(outerWrapper.actionHistory || [])];
-  if (inheritedRollActions.length === 0 || inheritedRollActions[inheritedRollActions.length - 1] !== 'rolled') {
-    inheritedRollActions.push('rolled');
-  }
-
-  const rolledItem = {
-    uid: state.nextItemUid++,
-    kind: 'rolled',
-    baseId: `roll_${outerWrapper.baseId}`,
-    name: rolledName,
-    emoji: '🌯',
-    category: 'wrappers',
-    color: outerWrapper.color,
-    cookedColor: '#d97706',
-    needsCooking: anyNeedsCooking,
-    isFreshBalancer: outerWrapper.isFreshBalancer || innerFillings.some((i) => i.isFreshBalancer),
-    cutState: 'whole',
-    cookLevel: anyNeedsCooking ? 0 : Math.max(1, maxCookLevel),
-    cookMethod: outerWrapper.cookMethod !== 'none' ? outerWrapper.cookMethod : 'none',
-    actionHistory: inheritedRollActions,
-    lastStationId: state.activeStationId,
-    batchId: state.nextBatchId++,
-    returnedFromStaging: false,
-    texture: outerTexture,
-    outerTexture,
-    hasIce: outerWrapper.hasIce || innerFillings.some((i) => i.hasIce),
-    spicesApplied: combinedSpices,
-    outerSpices,
-    innerSpices,
-    subItems: [outerWrapper, ...innerFillings],
-    innerItems: [...innerFillings],
-    outerItem: outerWrapper,
-    flavors: combinedFlavors
-  };
-
-  state.stationItems = [rolledItem];
-  state.selectedWrapperUid = null;
-  hooks.announce(`Đã cuộn tròn một lượt thành món "${rolledItem.name}"! Bạn có thể cất ra Khay Tạm (T) hoặc chuyển sang Chảo Chiên / Vỉ Than Nướng để làm chín vàng giòn rụm!`, 'polite');
-  hooks.renderAll();
+  const selectedIdx = state.stationItems.findIndex((i) => i.uid === state.selectedVesselUid);
+  if (selectedIdx !== -1) return selectedIdx;
+  const primaryVessel = state.stationItems.findIndex((i) =>
+    i.baseId === 'banh_mi_vn' || i.baseId === 'burger_bun' || i.baseId === 'taco_shell' || i.baseId === 'croissant'
+  );
+  if (primaryVessel !== -1) return primaryVessel;
+  const preferred = state.stationItems.findIndex((i) =>
+    i.canBeVessel || i.baseId === 'bell_pepper' || i.baseId === 'squid' ||
+    i.baseId === 'lotus_root' || i.baseId === 'onion' || i.baseId === 'oreo' || i.baseId === 'sausage'
+  );
+  return preferred !== -1 ? preferred : 0;
 }
 
-function handleStuffAction(_actionId, hooks) {
+/**
+ * Shape one outer shell and any inner fillings into a rolled, balled, stuffed, or clamped dish while preserving full cooking history.
+ */
+function executeShapingAction(shapeId, hooks) {
+  const style = getShapingStyleById(shapeId, state.activeStationId);
+  const isRolling = style.stationId === 'rolling_mat';
+
   if (state.stationItems.length < 2) {
-    hooks.announce('Để nhồi, bạn cần ít nhất 2 nguyên liệu: 1 nguyên liệu làm vỏ nhồi (như ổ bánh mì, cây xúc xích, quả ớt chuông, mực, hoặc bánh oreo) và các nguyên liệu làm nhân nhồi vào ruột!', 'polite');
+    const msg = isRolling
+      ? 'Để cuốn hoặc vo viên, bạn cần ít nhất 2 nguyên liệu: 1 nguyên liệu làm lớp vỏ ngoài và các nguyên liệu làm nhân bên trong!'
+      : 'Để kẹp hoặc nhồi, bạn cần ít nhất 2 nguyên liệu: 1 nguyên liệu làm lớp vỏ ngoài và các nguyên liệu làm nhân bên trong!';
+    hooks.announce(msg, 'polite');
     return;
   }
 
-  let vesselIdx = state.stationItems.findIndex((i) => i.uid === state.selectedVesselUid);
-  if (vesselIdx === -1) {
-    const primaryVessel = state.stationItems.findIndex((i) =>
-      i.baseId === 'banh_mi_vn' || i.baseId === 'burger_bun' || i.baseId === 'taco_shell' || i.baseId === 'croissant'
-    );
-    if (primaryVessel !== -1) {
-      vesselIdx = primaryVessel;
-    } else {
-      const preferred = state.stationItems.findIndex((i) =>
-        i.canBeVessel || i.baseId === 'bell_pepper' || i.baseId === 'squid' ||
-        i.baseId === 'lotus_root' || i.baseId === 'onion' || i.baseId === 'oreo' || i.baseId === 'sausage'
-      );
-      vesselIdx = preferred !== -1 ? preferred : 0;
-    }
-  }
+  const outerIdx = pickOuterShellIndex(style.stationId);
+  const [outerShell] = state.stationItems.splice(outerIdx, 1);
+  const innerFillings = [...state.stationItems];
 
-  const [outerVessel] = state.stationItems.splice(vesselIdx, 1);
-  const innerStuffings = [...state.stationItems];
-  hooks.playSoundEffect('stuff');
+  hooks.playExternalAudio(style.soundFile, false, style.fallbackSfx);
 
-  const combinedFlavors = combineFlavorProfiles([outerVessel, ...innerStuffings]);
-  const { combinedSpices, outerSpices, innerSpices } = mergeLayeredSpices(outerVessel, innerStuffings);
+  const combinedFlavors = combineFlavorProfiles([outerShell, ...innerFillings]);
+  const { combinedSpices, outerSpices, innerSpices } = mergeLayeredSpices(outerShell, innerFillings);
 
-  let anyNeedsCooking = outerVessel.needsCooking && outerVessel.cookLevel === 0;
-  innerStuffings.forEach((s) => {
-    if (s.needsCooking && s.cookLevel === 0) anyNeedsCooking = true;
+  let anyNeedsCooking = outerShell.needsCooking && outerShell.cookLevel === 0;
+  let maxCookLevel = outerShell.cookLevel || 0;
+  innerFillings.forEach((f) => {
+    if (f.needsCooking && f.cookLevel === 0) anyNeedsCooking = true;
+    if ((f.cookLevel || 0) > maxCookLevel) maxCookLevel = f.cookLevel || 0;
   });
 
-  combinedFlavors.aroma += 1.6;
-  combinedFlavors.crunch += outerVessel.flavors.crunch ? outerVessel.flavors.crunch * 0.5 : 0;
-
-  const stuffingNames = formatNaturalList(innerStuffings.map((i) => i.name), 'và');
-  const stuffedName = `${outerVessel.name} nhồi [${stuffingNames}]`;
-  const outerTexture = outerVessel.texture === 'crispy' ? 'crispy' : 'soft';
-
-  const inheritedStuffActions = [...(outerVessel.actionHistory || [])];
-  if (inheritedStuffActions.length === 0 || inheritedStuffActions[inheritedStuffActions.length - 1] !== 'stuffed') {
-    inheritedStuffActions.push('stuffed');
+  combinedFlavors.aroma += isRolling ? 1.5 : 1.6;
+  if (isRolling) {
+    combinedFlavors.umami += 0.8;
+  } else {
+    combinedFlavors.crunch += outerShell.flavors.crunch ? outerShell.flavors.crunch * 0.5 : 0;
   }
 
-  const stuffedItem = {
+  const fillingNames = formatNaturalList(innerFillings.map((i) => i.name), 'và');
+  const shapedName = `${outerShell.name} ${style.nameTag} [${fillingNames}]`;
+  const outerTexture = outerShell.texture === 'crispy' ? 'crispy' : 'soft';
+
+  const inheritedActions = [...(outerShell.actionHistory || [])];
+  if (inheritedActions.length === 0 || inheritedActions[inheritedActions.length - 1] !== style.id) {
+    inheritedActions.push(style.id);
+  }
+
+  const shapedItem = {
     uid: state.nextItemUid++,
-    kind: 'stuffed',
-    baseId: `stuffed_${outerVessel.baseId}`,
-    name: stuffedName,
-    emoji: outerVessel.emoji,
+    kind: style.kind,
+    shapeId: style.id,
+    shapeLabel: style.shortName,
+    baseId: `${style.id}_${outerShell.baseId}`,
+    name: shapedName,
+    emoji: style.id === 'stuff_pack' ? outerShell.emoji : style.emoji,
     category: 'wrappers',
-    color: outerVessel.color,
-    cookedColor: '#b45309',
+    color: outerShell.color,
+    cookedColor: isRolling ? '#d97706' : '#b45309',
     needsCooking: anyNeedsCooking,
-    isFreshBalancer: outerVessel.isFreshBalancer || innerStuffings.some((i) => i.isFreshBalancer),
+    isFreshBalancer: outerShell.isFreshBalancer || innerFillings.some((i) => i.isFreshBalancer),
     cutState: 'whole',
-    cookLevel: anyNeedsCooking ? 0 : 1,
-    cookMethod: outerVessel.cookMethod !== 'none' ? outerVessel.cookMethod : 'none',
-    actionHistory: inheritedStuffActions,
+    cookLevel: anyNeedsCooking ? 0 : (isRolling ? Math.max(1, maxCookLevel) : Math.max(1, maxCookLevel)),
+    cookMethod: outerShell.cookMethod !== 'none' ? outerShell.cookMethod : 'none',
+    actionHistory: inheritedActions,
     lastStationId: state.activeStationId,
     batchId: state.nextBatchId++,
     returnedFromStaging: false,
     texture: outerTexture,
     outerTexture,
-    hasIce: outerVessel.hasIce || innerStuffings.some((i) => i.hasIce),
+    hasIce: outerShell.hasIce || innerFillings.some((i) => i.hasIce),
     spicesApplied: combinedSpices,
     outerSpices,
     innerSpices,
-    subItems: [outerVessel, ...innerStuffings],
-    innerItems: [...innerStuffings],
-    outerItem: outerVessel,
+    subItems: [outerShell, ...innerFillings],
+    innerItems: [...innerFillings],
+    outerItem: outerShell,
     flavors: combinedFlavors
   };
 
-  state.stationItems = [stuffedItem];
-  state.selectedVesselUid = null;
-  hooks.announce(`Đã xẻ ruột và nhồi chặt thành món "${stuffedItem.name}"! Bạn có thể cất ra Khay Tạm (T) hoặc cho vào Lò Nướng / Vỉ Than nướng nóng giòn!`, 'polite');
+  state.stationItems = [shapedItem];
+  if (isRolling) {
+    state.selectedWrapperUid = null;
+  } else {
+    state.selectedVesselUid = null;
+  }
+
+  const nextHint = isRolling
+    ? 'Bạn có thể cất ra Khay Tạm (T) hoặc chuyển sang Chảo Chiên / Xửng Hấp / Vỉ Than Nướng để làm chín thơm ngon!'
+    : 'Bạn có thể cất ra Khay Tạm (T) hoặc cho vào Lò Nướng / Chảo Gang / Vỉ Than nướng nóng giòn!';
+  hooks.announce(`Đã ${style.verb} thành món "${shapedItem.name}"! ${nextHint}`, 'polite');
   hooks.renderAll();
+}
+
+function handleRollAction(actionId, hooks) {
+  const shapeId = actionId === 'roll_tight'
+    ? (state.selectedRollShapeId || 'roll_cylinder')
+    : actionId;
+  executeShapingAction(shapeId, hooks);
+}
+
+function handleStuffAction(actionId, hooks) {
+  executeShapingAction(actionId, hooks);
 }
 
 async function handleBlendAction(_actionId, hooks) {
@@ -791,7 +774,14 @@ const ACTION_HANDLERS = {
   dice: handleCutAction,
   mince: handleCutAction,
   roll_tight: handleRollAction,
+  roll_cylinder: handleRollAction,
+  roll_round: handleRollAction,
+  shape_ball: handleRollAction,
   stuff_pack: handleStuffAction,
+  clamp_round: handleStuffAction,
+  clamp_square: handleStuffAction,
+  clamp_cylinder_large: handleStuffAction,
+  clamp_cylinder_small: handleStuffAction,
   blend_smooth: handleBlendAction,
   stir_pour: handleBeverageAction,
   shake_shaker: handleBeverageAction,

@@ -12,7 +12,31 @@
 
 # NHẬT KÝ DỰ ÁN — YUMCRAFT KITCHEN
 
-## 1. Thông Tin Phiên Làm Việc Mới Nhất (01/12/2026 - Khắc Phục Hết Hạn Firestore Test Mode 30 Ngày & Duy Trì Security Rules Lâu Dài)
+## 1. Thông Tin Phiên Làm Việc Mới Nhất (20/12/2026 - Hệ Thống Tạo Hình Dạng Combo Box Cho Bàn Cuốn & Trạm Kẹp Nhồi Kèm Lịch Sử Nấu Ăn & Âm Thanh Genny)
+- **Ngày thực hiện**: 20/12/2026
+- **Người phát triển**: Vũ Anh Lộc (LC Boy) & Antigravity (Google DeepMind)
+- **Quy trình áp dụng**: Tuân thủ quy trình **Specify** ([`specs/008-shaping-combo-and-history/spec.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/008-shaping-combo-and-history/spec.md), [`plan.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/008-shaping-combo-and-history/plan.md), [`research.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/008-shaping-combo-and-history/research.md), [`data-model.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/008-shaping-combo-and-history/data-model.md), [`quickstart.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/008-shaping-combo-and-history/quickstart.md), [`tasks.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/008-shaping-combo-and-history/tasks.md)), kết hợp TDD, `ui-a11y`, `wcag-audit-patterns`, `screen-reader-testing` và `genny`.
+- **Công việc đã hoàn thành**:
+  1. **Phân tách 8 kiểu tạo hình không chồng chéo & không công thức cứng (`SHAPING_STYLES` tại [`js/data/stations.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/data/stations.js), re-export qua [`js/data/index.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/data/index.js))**:
+     - **Bàn Cuốn Đa Năng (`rolling_mat`)**: `roll_cylinder` (Cuốn theo hình trụ — mặc định), `roll_round` (Cuộn theo hình tròn), `shape_ball` (Vo viên bọc nhân).
+     - **Trạm Kẹp & Nhồi Nhân (`stuffing_station`)**: `stuff_pack` (Xẻ ruột & Nhồi nguyên dáng — mặc định, giữ nguyên kiểu cũ), `clamp_round` (Kẹp hình tròn), `clamp_square` (Kẹp hình vuông), `clamp_cylinder_large` (Kẹp hình trụ lớn), `clamp_cylinder_small` (Kẹp hình trụ nhỏ).
+     - Mọi nguyên liệu vỏ và nhân tự do kết hợp với bất kỳ kiểu tạo hình nào (Zero Hardcoded Recipes).
+  2. **Lưu rõ lịch sử nấu ăn & tường thuật cảm quan ([`js/cooking/food-item.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/cooking/food-item.js), [`js/cooking/station-actions.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/cooking/station-actions.js), [`js/cooking/chemistry.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/cooking/chemistry.js), [`js/cooking/tasting-review.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/cooking/tasting-review.js))**:
+     - Tái cấu trúc `handleRollAction` & `handleStuffAction` dùng chung helper `executeShapingAction` và `pickOuterShellIndex`.
+     - Lưu `shapeId`, `shapeLabel` lên `FoodItem`, đẩy đúng bước tạo hình vào `actionHistory`, đồng thời giữ nguyên `outerItem.actionHistory`, `innerItems[].actionHistory`, `outerSpices`, `innerSpices`.
+     - Cập nhật `describeItemStateShort()`, `analyzeCulinaryChemistry()` (`synergies` + `structureSummary`), `formatActionHistoryChain()` và `generateSensoryTastingReview()` để hiển thị và đọc đầy đủ lịch sử sơ chế/nấu của cả vỏ ngoài lẫn phần nhân bên trong (kể cả khi chỉ có 1 nhóm nhân đã sơ chế/nấu trước đó).
+  3. **Combo box trợ năng WCAG 2.2 / NVDA & Canvas trực quan ([`index.html`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/index.html), [`js/core/state.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/core/state.js), [`js/ui/workbench-view.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/ui/workbench-view.js), [`js/ui/keyboard-shortcuts.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/ui/keyboard-shortcuts.js), [`js/ui/canvas-renderer.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/js/ui/canvas-renderer.js))**:
+     - Tích hợp `<select id="shaping-style-select">` native (`min-h-[44px]`) với `<label for="shaping-style-select">` và `aria-describedby="shaping-style-desc"` ngay trong `#station-wrapper-vessel-selector`.
+     - Giữ lựa chọn độc lập cho từng trạm (`selectedRollShapeId`, `selectedStuffShapeId`), giữ nguyên focus trên `<select>` khi đổi lựa chọn, đồng bộ nhãn nút thao tác + phím tắt `R`, đọc `announceNVDA(..., 'polite')`, và vẽ 8 hình dáng phân biệt trên canvas.
+  4. **Âm thanh foley vật lý bằng `genny` (`sounds/_genny_shaping/batch.json` & `sounds/shape_*.ogg`)**:
+     - Thiết kế và render 5 hiệu ứng foley (`shape_roll_cylinder.ogg`, `shape_roll_round.ogg`, `shape_ball.ogg`, `shape_stuff_pack.ogg`, `shape_clamp.ogg`) đạt chuẩn `sharp <= 1.40` và `above5k <= 0.3%`, phát qua `playExternalAudio` kèm fallback Web Audio (`roll`/`stuff`).
+- **Kiểm Thử & Xác Minh**:
+  - `node --check` trên toàn bộ `.js` trong `js/` & `tests/`: Đạt.
+  - [`tests/test_unit_modules.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/tests/test_unit_modules.js): **10/10 PASS** (bổ sung `U10`).
+  - [`tests/test_mixing_table_and_a11y.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/tests/test_mixing_table_and_a11y.js): **17/17 PASS** (bổ sung `T17`).
+  - HTTP smoke check trên [`server.js`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/server.js): `200 OK` cho `/`, các module JS và 5 tệp `sounds/shape_*.ogg`.
+
+## 2. Thông Tin Phiên Làm Việc Trước (01/12/2026 - Khắc Phục Hết Hạn Firestore Test Mode 30 Ngày & Duy Trì Security Rules Lâu Dài)
 - **Ngày thực hiện**: 01/12/2026
 - **Người phát triển**: Vũ Anh Lộc (LC Boy) & Antigravity (Google DeepMind)
 - **Quy trình áp dụng**: Tuân thủ quy trình **Specify** ([`specs/007-firebase-firestore-maintenance/spec.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/007-firebase-firestore-maintenance/spec.md), [`plan.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/007-firebase-firestore-maintenance/plan.md), [`tasks.md`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/specs/007-firebase-firestore-maintenance/tasks.md)), áp dụng skill `firebase-basics`, `firebase-firestore`, `firestore-rules-creation`, `firebase-security-rules-auditor` và ủy quyền [`firestore.rules`](file:///C:/Users/LCBoy/Desktop/data/web/yum_craft_kitchen/firestore.rules) qua subagent `firestore-rules-author`.

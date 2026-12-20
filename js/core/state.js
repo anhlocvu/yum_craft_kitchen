@@ -16,6 +16,8 @@ export const state = {
   stationItems: [],
   selectedWrapperUid: null, // UID of the chosen wrapper item in rolling mat
   selectedVesselUid: null,  // UID of the chosen vessel item in stuffing station
+  selectedRollShapeId: 'roll_cylinder',  // Selected shaping style for rolling_mat
+  selectedStuffShapeId: 'stuff_pack',    // Selected shaping style for stuffing_station
 
   // Staging Prep Tray
   stagingItems: [],
@@ -75,6 +77,8 @@ export function resetKitchenItemsState() {
   state.customDishName = '';
   state.selectedWrapperUid = null;
   state.selectedVesselUid = null;
+  state.selectedRollShapeId = 'roll_cylinder';
+  state.selectedStuffShapeId = 'stuff_pack';
   state.lastTastedMeal = null;
   if (typeof window !== 'undefined') {
     window.lastTastedMeal = null;

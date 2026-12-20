@@ -1,0 +1,74 @@
+{
+  "out_dir": "sounds/_genny_shaping",
+  "sounds": [
+    {
+      "out": "shape_roll_cylinder.wav",
+      "normalize": -2.0,
+      "layers": [
+        { "type": "sfx", "kind": "paper", "at": 0.0, "gain": 0.55, "params": { "action": "turn", "dur": 0.35, "seed": 11 } },
+        { "type": "drum", "kind": "brush", "at": 0.06, "gain": 0.45, "params": { "swish": 0.75, "dur": 0.28 } }
+      ],
+      "fx": [
+        { "type": "lowpass", "cutoff": 3000, "q": 0.707, "order": 1 },
+        { "type": "reverb", "mix": 0.12, "size": 0.3, "damp": 0.5 },
+        { "type": "mono" }
+      ]
+    },
+    {
+      "out": "shape_roll_round.wav",
+      "normalize": -2.0,
+      "layers": [
+        { "type": "sfx", "kind": "cloth", "at": 0.0, "gain": 0.55, "params": { "dur": 0.38, "weight": 0.45, "seed": 14 } },
+        { "type": "sfx", "kind": "paper", "at": 0.12, "gain": 0.45, "params": { "action": "turn", "dur": 0.26, "seed": 22 } },
+        { "type": "drum", "kind": "bongo", "at": 0.26, "gain": 0.25, "params": { "tune": 310, "slap": 0.0 } }
+      ],
+      "fx": [
+        { "type": "lowpass", "cutoff": 2800, "q": 0.707, "order": 1 },
+        { "type": "reverb", "mix": 0.12, "size": 0.3, "damp": 0.5 },
+        { "type": "mono" }
+      ]
+    },
+    {
+      "out": "shape_ball.wav",
+      "normalize": -2.0,
+      "layers": [
+        { "type": "sfx", "kind": "cloth", "at": 0.0, "gain": 0.55, "params": { "dur": 0.36, "weight": 0.65, "seed": 19 } },
+        { "type": "drum", "kind": "bongo", "at": 0.02, "gain": 0.35, "params": { "tune": 230, "slap": 0.0 } },
+        { "type": "drum", "kind": "bongo", "at": 0.16, "gain": 0.38, "params": { "tune": 260, "slap": 0.0 } }
+      ],
+      "fx": [
+        { "type": "lowpass", "cutoff": 2400, "q": 0.707, "order": 1 },
+        { "type": "reverb", "mix": 0.12, "size": 0.3, "damp": 0.5 },
+        { "type": "mono" }
+      ]
+    },
+    {
+      "out": "shape_stuff_pack.wav",
+      "normalize": -2.0,
+      "layers": [
+        { "type": "sfx", "kind": "paper", "at": 0.0, "gain": 0.42, "params": { "action": "tear", "dur": 0.18, "seed": 7 } },
+        { "type": "sfx", "kind": "cloth", "at": 0.1, "gain": 0.5, "params": { "dur": 0.28, "weight": 0.7, "seed": 8 } },
+        { "type": "sfx", "kind": "hit", "at": 0.14, "gain": 0.42, "params": { "dur": 0.16, "tone": 165, "crunch": 0.2 } }
+      ],
+      "fx": [
+        { "type": "lowpass", "cutoff": 2700, "q": 0.707, "order": 1 },
+        { "type": "reverb", "mix": 0.12, "size": 0.3, "damp": 0.5 },
+        { "type": "mono" }
+      ]
+    },
+    {
+      "out": "shape_clamp.wav",
+      "normalize": -2.0,
+      "layers": [
+        { "type": "sfx", "kind": "cloth", "at": 0.0, "gain": 0.5, "params": { "dur": 0.24, "weight": 0.8, "seed": 23 } },
+        { "type": "sfx", "kind": "hit", "at": 0.07, "gain": 0.45, "params": { "dur": 0.15, "tone": 180, "crunch": 0.18 } },
+        { "type": "drum", "kind": "woodblock", "at": 0.08, "gain": 0.2, "params": { "tune": 620 } }
+      ],
+      "fx": [
+        { "type": "lowpass", "cutoff": 2600, "q": 0.707, "order": 1 },
+        { "type": "reverb", "mix": 0.12, "size": 0.3, "damp": 0.5 },
+        { "type": "mono" }
+      ]
+    }
+  ]
+}

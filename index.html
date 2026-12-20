@@ -850,8 +850,19 @@
             </span>
           </div>
 
-          <!-- DYNAMIC SUB-PANEL: WRAPPER PICKER (FOR ROLLING MAT) OR VESSEL PICKER (FOR STUFFING) -->
+          <!-- DYNAMIC SUB-PANEL: WRAPPER/VESSEL PICKER + SHAPING STYLE COMBO BOX -->
           <div id="station-wrapper-vessel-selector" class="hidden p-3.5 rounded-xl bg-white border-2 border-amber-300 shadow-sm">
+            <div id="shaping-style-group" class="mb-3 pb-3 border-b border-amber-200">
+              <label id="shaping-style-label" for="shaping-style-select" class="block text-xs sm:text-sm font-extrabold text-amber-950 font-game mb-1">
+                🎨 Chọn Kiểu Tạo Hình (Combo box):
+              </label>
+              <select id="shaping-style-select" aria-describedby="shaping-style-desc" class="w-full min-h-[44px] px-3 py-2 rounded-xl border-2 border-amber-300 bg-amber-50/70 text-stone-900 font-bold text-xs sm:text-sm focus:border-orange-600 focus:outline-none cursor-pointer">
+                <!-- Populated dynamically by JS for Bàn Cuốn (3 kiểu) hoặc Trạm Kẹp & Nhồi (5 kiểu) -->
+              </select>
+              <p id="shaping-style-desc" class="text-[11px] sm:text-xs text-stone-600 mt-1.5 leading-relaxed">
+                Chọn hình dáng tạo hình cho món ăn của bạn.
+              </p>
+            </div>
             <div class="flex items-center justify-between mb-1.5">
               <div id="wrap-vessel-selector-title" class="text-xs sm:text-sm font-extrabold text-amber-950 font-game uppercase tracking-wide">
                 🌯 Chọn Lớp Vỏ Cuốn Ngoài:
@@ -1327,7 +1338,7 @@
               <li><kbd class="px-1.5 py-0.5 bg-white rounded border text-xs font-mono font-bold">C</kbd>: Chế biến / Nấu / Trộn đều tại bếp hiện tại</li>
               <li><kbd class="px-1.5 py-0.5 bg-white rounded border text-xs font-mono font-bold">K</kbd>: Nhào nặn bột/nhân dẻo quánh (tại Bàn Trộn số 18)</li>
               <li><kbd class="px-1.5 py-0.5 bg-white rounded border text-xs font-mono font-bold">W</kbd>: Đánh bông / Đánh tan sánh mịn (tại Bàn Trộn số 18)</li>
-              <li><kbd class="px-1.5 py-0.5 bg-white rounded border text-xs font-mono font-bold">R</kbd>: Cuốn tròn (ở Bàn Cuốn) hoặc Nhồi kẹp (ở Trạm Nhồi)</li>
+              <li><kbd class="px-1.5 py-0.5 bg-white rounded border text-xs font-mono font-bold">R</kbd>: Tạo hình theo kiểu đã chọn trong combo box (Cuốn trụ, Cuộn tròn, Vo viên ở Bàn Cuốn; Nhồi hoặc Kẹp tròn/vuông/trụ ở Trạm Kẹp &amp; Nhồi)</li>
               <li><kbd class="px-1.5 py-0.5 bg-white rounded border text-xs font-mono font-bold">S</kbd>: Lắc bình Shaker (tại Trạm Pha Chế)</li>
               <li><kbd class="px-1.5 py-0.5 bg-white rounded border text-xs font-mono font-bold">B</kbd>: Hãm trà &amp; cà phê nước nóng (tại Trạm Pha Chế)</li>
               <li><kbd class="px-1.5 py-0.5 bg-white rounded border text-xs font-mono font-bold">T</kbd>: Cất đồ từ Bếp ra Khay Tạm</li>

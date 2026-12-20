@@ -34,7 +34,9 @@ export function createFoodItem(ing) {
   const defTex = determineDefaultTexture(ing);
   return {
     uid: state.nextItemUid++,
-    kind: 'single', // 'single' | 'rolled' | 'stuffed' | 'blended'
+    kind: 'single', // 'single' | 'rolled' | 'stuffed' | 'blended' | 'mixed' | 'beverage'
+    shapeId: null,
+    shapeLabel: null,
     baseId: ing.id,
     name: ing.name,
     emoji: ing.emoji,
@@ -65,9 +67,11 @@ export function describeItemStateShort(item) {
   const hasMultiStepHistory = item.actionHistory && item.actionHistory.length > 1;
   const historyHasCut = hasMultiStepHistory && item.actionHistory.some(a => a === 'sliced' || a === 'diced' || a === 'minced');
   if (item.kind === 'rolled' && item.outerItem) {
-    parts.push(`Cuộn trong ${item.outerItem.name}`);
+    const label = item.shapeLabel || 'Cuốn';
+    parts.push(`${label} từ ${item.outerItem.name}`);
   } else if (item.kind === 'stuffed' && item.outerItem) {
-    parts.push(`Nhồi trong ${item.outerItem.name}`);
+    const label = item.shapeLabel || 'Nhồi';
+    parts.push(`${label} từ ${item.outerItem.name}`);
   } else if (!historyHasCut) {
     if (item.cutState === 'sliced') parts.push('thái lát');
     else if (item.cutState === 'diced') parts.push('thái hạt lựu');
@@ -78,8 +82,16 @@ export function describeItemStateShort(item) {
     sliced: 'thái lát',
     diced: 'thái hạt lựu',
     minced: 'băm nhuyễn',
-    rolled: 'cuộn chặt',
+    rolled: 'cuốn chặt',
     stuffed: 'nhồi nhân',
+    roll_cylinder: 'cuốn hình trụ',
+    roll_round: 'cuộn hình tròn',
+    shape_ball: 'vo viên bọc tròn',
+    stuff_pack: 'xẻ ruột nhồi nhân',
+    clamp_round: 'kẹp hình tròn',
+    clamp_square: 'kẹp hình vuông',
+    clamp_cylinder_large: 'kẹp hình trụ lớn',
+    clamp_cylinder_small: 'kẹp hình trụ nhỏ',
     fried: 'áp chảo/xào',
     boiled: 'luộc/hầm',
     deep_fried: 'chiên ngập dầu',
@@ -156,6 +168,27 @@ export function describeItemStateShort(item) {
     item.spicesApplied.forEach(s => { counts[s.name] = (counts[s.name] || 0) + 1; });
     const sStr = Object.entries(counts).map(([n, c]) => (c > 1 ? `${n} x${c}` : n)).join(', ');
     parts.push(`nêm: ${sStr}`);
+  }
+
+  // Ghi rõ lịch sử sơ chế/nấu trước đó của nhân bên trong món cuốn/kẹp/nhồi
+  if (isLayered && item.innerItems && item.innerItems.length > 0) {
+    const outerActs = new Set(item.actionHistory || []);
+    const innerLineages = item.innerItems.map(sub => {
+      const subActs = [];
+      (sub.actionHistory || []).forEach(a => {
+        if (!outerActs.has(a) && (subActs.length === 0 || subActs[subActs.length - 1] !== a)) {
+          subActs.push(a);
+        }
+      });
+      if (subActs.length === 0 && sub.cutState && sub.cutState !== 'whole' && !outerActs.has(sub.cutState)) {
+        subActs.push(sub.cutState);
+      }
+      if (subActs.length === 0) return null;
+      return `${sub.name} (${subActs.map(a => methodMap[a] || a).join(' ➔ ')})`;
+    }).filter(Boolean);
+    if (innerLineages.length > 0) {
+      parts.push(`nhân: ${innerLineages.join('; ')}`);
+    }
   }
   return parts.join(', ');
 }
